@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSC CGL MasterPrep — Smart AI & PDF Quiz Platform</title>
+  <meta name="description" content="Comprehensive SSC CGL Preparation Platform with Subject & Chapter extraction for Maths, English, Reasoning, and GK/GS. 1000+ Questions per Section, Instant Solutions, Practice Sessions, Timed Mocks, PYQs, and Analytics.">
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Libraries: Chart.js, PDF.js, Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <!-- KaTeX Math Formula Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+
+  <!-- App Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- App Container -->
+  <div id="app" class="app-layout">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+          <div class="logo-text">
+            <h2>SSC CGL</h2>
+            <span>MasterPrep Pro</span>
+          </div>
+        </div>
+        <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close Sidebar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">PRACTICE & TESTS</div>
+        
+        <!-- Practice Session Hub (Primary Practice Order: Practice -> Subject -> Chapter -> Quiz -> Instant Solutions) -->
+        <button class="nav-item active" data-view="practice-hub">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Practice Sessions</span>
+          <span class="badge badge-accent">PDF Bank</span>
+        </button>
+
+        <button class="nav-item" data-view="dashboard">
+          <i class="fa-solid fa-gauge-high"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="topic-practice">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>Topic-Wise Quizzes</span>
+          <span class="badge badge-primary" id="navTopicCount">0</span>
+        </button>
+        <button class="nav-item" data-view="mock-test">
+          <i class="fa-solid fa-stopwatch-20"></i>
+          <span>Full Mock Test</span>
+          <span class="badge badge-warning">Tier-1</span>
+        </button>
+        <button class="nav-item" data-view="pyq-vault">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>PYQ Archive</span>
+        </button>
+        <button class="nav-item" data-view="repeated-pyqs">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>Repeated PYQs</span>
+          <span class="badge badge-danger">Hot</span>
+        </button>
+
+        <div class="nav-section-label">REVISION & MASTERY</div>
+        <button class="nav-item" data-view="mistake-notebook">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>Mistake Notebook</span>
+          <span class="badge badge-danger" id="navMistakeCount">0</span>
+        </button>
+        <button class="nav-item" data-view="bookmarks">
+          <i class="fa-solid fa-bookmark"></i>
+          <span>Bookmarks</span>
+          <span class="badge badge-primary" id="navBookmarkCount">0</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Performance Analytics</span>
+        </button>
+
+        <div class="nav-section-label">CONTENT & MANAGEMENT</div>
+        <button class="nav-item" data-view="pdf-uploader">
+          <i class="fa-solid fa-file-pdf"></i>
+          <span>PDF Extractor</span>
+          <span class="badge badge-success">AI / OCR</span>
+        </button>
+        <button class="nav-item" data-view="admin-panel">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Admin & Question Bank</span>
+          <span class="badge" id="navTotalQuestions">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-widget" id="userProfileWidget" onclick="UserAuth.openAuthModal('profile')" title="Click to manage account, sync progress, and switch profiles">
+          <div class="avatar" id="sidebarUserAvatar"><i class="fa-solid fa-user-shield"></i></div>
+          <div class="user-info">
+            <div class="d-flex align-center gap-1">
+              <span class="user-name" id="sidebarUserName">Aspirant Mode</span>
+              <i class="fa-solid fa-cloud-check text-success" id="sidebarSyncIcon" title="Auto-saved to database"></i>
+            </div>
+            <div class="d-flex align-center justify-between">
+              <span class="user-streak" id="streakDisplay"><i class="fa-solid fa-fire text-warning"></i> 1 Day Streak</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      
+      <!-- Persistent Auto-Resume Notification Banner -->
+      <div class="resume-alert-banner" id="resumeAlertBanner" style="display: none;">
+        <div class="resume-alert-content">
+          <div class="resume-alert-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <div class="resume-alert-text">
+            <strong id="resumeBannerTitle">Continue your preparation</strong>
+            <span id="resumeBannerSubtitle">You were practicing Maths: Percentage (Question 14 of 120)</span>
+          </div>
+        </div>
+        <div class="resume-alert-actions">
+          <button class="btn btn-primary btn-sm" id="resumeBannerActionBtn">
+            <i class="fa-solid fa-play"></i> Resume Now
+          </button>
+          <button class="btn btn-subtle btn-sm" onclick="UserAuth.dismissResumeBanner()" title="Dismiss">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle-btn" id="sidebarOpenBtn" aria-label="Open Menu">
+            <i class="fa-solid fa-bars-staggered"></i>
+          </button>
+          <div class="page-title-group">
+            <h1 id="pageTitle">Practice Sessions</h1>
+            <p id="pageSubtitle">Select Subject → Chapter → Practice Questions with Instant Step-by-Step Solutions</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Quick Stat Pills -->
+          <div class="quick-stats">
+            <div class="stat-pill" title="Total questions answered">
+              <i class="fa-solid fa-check-circle stat-icon-green"></i>
+              <span id="headerSolvedCount">0</span> Solved
+            </div>
+            <div class="stat-pill" title="Overall accuracy">
+              <i class="fa-solid fa-bullseye stat-icon-indigo"></i>
+              <span id="headerAccuracy">0%</span> Acc.
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <button class="btn btn-outline btn-sm user-topbar-btn" id="topbarUserBtn" onclick="UserAuth.openAuthModal('profile')" title="Account & Cloud Sync">
+            <i class="fa-solid fa-circle-user"></i>
+            <span id="topbarUserName" class="hide-mobile">Account</span>
+          </button>
+          <button class="btn btn-outline btn-sm" id="themeToggleBtn" title="Toggle Theme">
+            <i class="fa-solid fa-sun"></i>
+          </button>
+          <button class="btn btn-gradient btn-sm" id="headerResumePracticeBtn" onclick="PracticeEngine.resumeActivePractice()">
+            <i class="fa-solid fa-play"></i> Resume Practice
+          </button>
+        </div>
+      </header>
+
+      <!-- View Containers -->
+      <main class="content-body" id="contentBody">
+        
+        <!-- ================= 0. PRACTICE HUB VIEW (LEVEL 1: Subject Selection & Resume) ================= -->
+        <section class="view-section active" id="view-practice-hub">
+          
+          <!-- Resume Active Practice Hero Banner -->
+          <div class="resume-practice-card" id="resumePracticeHero" style="display: none;">
+            <div class="resume-hero-left">
+              <div class="resume-badge"><i class="fa-solid fa-bolt text-warning"></i> Active Practice Session</div>
+              <h2 id="resumeHeroTitle">Quantitative Aptitude — Percentage</h2>
+              <p id="resumeHeroSubtitle">You were on Question 48 • 1,250 Total Questions in Chapter</p>
+              
+              <div class="resume-stats-row">
+                <div class="r-pill"><i class="fa-solid fa-bullseye text-indigo"></i> <strong id="resumeHeroAcc">0%</strong> Accuracy</div>
+                <div class="r-pill"><i class="fa-solid fa-circle-check text-success"></i> <strong id="resumeHeroSolved">0</strong> Solved</div>
+                <div class="r-pill"><i class="fa-solid fa-clock text-muted"></i> <strong id="resumeHeroTime">0m</strong> Spent</div>
+              </div>
+            </div>
+            <div class="resume-hero-right">
+              <button class="btn btn-gradient btn-lg" onclick="PracticeEngine.resumeActivePractice()">
+                <i class="fa-solid fa-forward-step"></i> Resume Practice Now
+              </button>
+            </div>
+          </div>
+
+          <!-- Practice Flow Hierarchy Indicator -->
+          <div class="practice-flow-bar">
+            <div class="flow-step active"><span class="flow-num">1</span> <strong>Practice Hub</strong></div>
+            <i class="fa-solid fa-chevron-right flow-arrow"></i>
+            <div class="flow-step"><span class="flow-num">2</span> <strong>Select Subject</strong></div>
+            <i class="fa-solid fa-chevron-right flow-arrow"></i>
+            <div class="flow-step"><span class="flow-num">3</span> <strong>Choose Chapter</strong></div>
+            <i class="fa-solid fa-chevron-right flow-arrow"></i>
+            <div class="flow-step"><span class="flow-num">4</span> <strong>Quiz & Instant Solutions</strong></div>
+          </div>
+
+          <!-- 4 Core Subjects Grid (Authentic PDF Question Bank) -->
+          <div class="section-heading-row">
+            <div>
+              <h3><i class="fa-solid fa-books"></i> Select Subject to Begin Practice</h3>
+              <p class="text-muted text-sm">Each subject contains multiple chapters with 1,000+ curated questions & detailed step-by-step solutions.</p>
+            </div>
+          </div>
+
+          <div class="practice-subjects-grid">
+            
+            <!-- Maths Subject Card -->
+            <div class="p-subject-card p-card-maths" onclick="PracticeEngine.openSubjectChapters('Maths')">
+              <div class="p-card-top">
+                <div class="p-subject-icon maths-icon"><i class="fa-solid fa-calculator"></i></div>
+                <span class="badge badge-accent">Fatman 2nd Ed & Pinnacle</span>
+              </div>
+              <h4>Quantitative Aptitude (Maths)</h4>
+              <p class="p-book-desc">Arithmetic, Advanced Maths, Algebra, Trigonometry, Geometry, Mensuration & DI.</p>
+              
+              <div class="p-stat-badges">
+                <span class="p-badge" id="pMathsChaptersCount"><i class="fa-solid fa-layer-group"></i> 14 Chapters</span>
+                <span class="p-badge" id="pMathsQuestionsCount"><i class="fa-solid fa-database"></i> 1,000+ Qs/Section</span>
+              </div>
+
+              <div class="p-progress-box">
+                <div class="d-flex justify-between text-xs text-muted mb-1">
+                  <span>Overall Mastery</span>
+                  <span id="pMathsProgressPercent">0%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="pMathsProgressBar" style="width: 0%; background: var(--subject-maths);"></div>
+                </div>
+              </div>
+
+              <button class="btn btn-primary w-100 mt-3">
+                <span>Enter Maths Chapters</span> <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+
+            <!-- English Subject Card -->
+            <div class="p-subject-card p-card-english" onclick="PracticeEngine.openSubjectChapters('English')">
+              <div class="p-card-top">
+                <div class="p-subject-icon english-icon"><i class="fa-solid fa-spell-check"></i></div>
+                <span class="badge badge-english">Pinnacle 8th Edition</span>
+              </div>
+              <h4>English Comprehension</h4>
+              <p class="p-book-desc">Grammar, Error Spotting, Vocab, One Word, Idioms, Voice, Narration & Cloze Tests.</p>
+              
+              <div class="p-stat-badges">
+                <span class="p-badge" id="pEnglishChaptersCount"><i class="fa-solid fa-layer-group"></i> 12 Chapters</span>
+                <span class="p-badge" id="pEnglishQuestionsCount"><i class="fa-solid fa-database"></i> 1,000+ Qs/Section</span>
+              </div>
+
+              <div class="p-progress-box">
+                <div class="d-flex justify-between text-xs text-muted mb-1">
+                  <span>Overall Mastery</span>
+                  <span id="pEnglishProgressPercent">0%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="pEnglishProgressBar" style="width: 0%; background: var(--subject-english);"></div>
+                </div>
+              </div>
+
+              <button class="btn btn-primary w-100 mt-3" style="background: var(--subject-english);">
+                <span>Enter English Chapters</span> <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+
+            <!-- Reasoning Subject Card -->
+            <div class="p-subject-card p-card-reasoning" onclick="PracticeEngine.openSubjectChapters('Reasoning')">
+              <div class="p-card-top">
+                <div class="p-subject-icon reasoning-icon"><i class="fa-solid fa-brain"></i></div>
+                <span class="badge badge-reasoning">Pinnacle 8th Edition</span>
+              </div>
+              <h4>General Intelligence & Reasoning</h4>
+              <p class="p-book-desc">Analogy, Syllogism, Blood Relations, Coding, Series, Dice, Venn Diagrams & Logic.</p>
+              
+              <div class="p-stat-badges">
+                <span class="p-badge" id="pReasoningChaptersCount"><i class="fa-solid fa-layer-group"></i> 15 Chapters</span>
+                <span class="p-badge" id="pReasoningQuestionsCount"><i class="fa-solid fa-database"></i> 1,000+ Qs/Section</span>
+              </div>
+
+              <div class="p-progress-box">
+                <div class="d-flex justify-between text-xs text-muted mb-1">
+                  <span>Overall Mastery</span>
+                  <span id="pReasoningProgressPercent">0%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="pReasoningProgressBar" style="width: 0%; background: var(--subject-reasoning);"></div>
+                </div>
+              </div>
+
+              <button class="btn btn-primary w-100 mt-3" style="background: var(--subject-reasoning);">
+                <span>Enter Reasoning Chapters</span> <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+
+            <!-- GK / GS Subject Card -->
+            <div class="p-subject-card p-card-gk" onclick="PracticeEngine.openSubjectChapters('GK/GS')">
+              <div class="p-card-top">
+                <div class="p-subject-icon gk-icon"><i class="fa-solid fa-earth-asia"></i></div>
+                <span class="badge badge-gk">Pinnacle 8th Edition</span>
+              </div>
+              <h4>General Awareness (GK / GS)</h4>
+              <p class="p-book-desc">Indian Polity, History, Geography, Economics, Physics, Chemistry, Biology & Static GK.</p>
+              
+              <div class="p-stat-badges">
+                <span class="p-badge" id="pGKChaptersCount"><i class="fa-solid fa-layer-group"></i> 16 Chapters</span>
+                <span class="p-badge" id="pGKQuestionsCount"><i class="fa-solid fa-database"></i> 1,000+ Qs/Section</span>
+              </div>
+
+              <div class="p-progress-box">
+                <div class="d-flex justify-between text-xs text-muted mb-1">
+                  <span>Overall Mastery</span>
+                  <span id="pGKProgressPercent">0%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="pGKProgressBar" style="width: 0%; background: var(--subject-gk);"></div>
+                </div>
+              </div>
+
+              <button class="btn btn-primary w-100 mt-3" style="background: var(--subject-gk);">
+                <span>Enter GK/GS Chapters</span> <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- Section / Chapter Completed Stats Summary -->
+          <div class="card panel-card mt-4">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-award text-accent"></i> Completed Sections & Chapter Progress</h3>
+              <span class="badge badge-outline" id="completedChaptersSummary">0 Sections Completed</span>
+            </div>
+            <div class="card-body">
+              <div class="completed-sections-grid" id="completedSectionsGrid">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= 0.1 PRACTICE CHAPTERS VIEW (LEVEL 2: Subject Section/Chapter Explorer) ================= -->
+        <section class="view-section" id="view-practice-chapters">
+          
+          <!-- Breadcrumb & Back Header -->
+          <div class="practice-breadcrumb-bar">
+            <div class="d-flex align-center gap-2">
+              <button class="btn btn-outline btn-sm" onclick="App.navigateTo('practice-hub')">
+                <i class="fa-solid fa-arrow-left"></i> All Subjects
+              </button>
+              <div class="breadcrumb-trail">
+                <span>Practice</span> <i class="fa-solid fa-chevron-right"></i>
+                <strong id="practiceSelectedSubjectTitle">Quantitative Aptitude (Maths)</strong>
+              </div>
+            </div>
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="practiceChapterSearch" placeholder="Search chapter name (e.g. Percentage, Analogy)...">
+            </div>
+          </div>
+
+          <!-- Chapters Grid for Selected Subject -->
+          <div class="practice-chapter-cards-grid" id="practiceChaptersGrid">
+            <!-- Dynamically populated -->
+          </div>
+        </section>
+
+
+        <!-- ================= 0.2 PRACTICE RUNNER VIEW (LEVEL 3 & 4: Interactive Quiz & Instant Solutions) ================= -->
+        <section class="view-section" id="view-practice-runner">
+          
+          <!-- Runner Header Bar -->
+          <div class="runner-topbar">
+            <div class="runner-left">
+              <button class="btn btn-subtle btn-sm" onclick="PracticeEngine.exitPracticeRunner()">
+                <i class="fa-solid fa-arrow-left"></i> Exit to Chapters
+              </button>
+              <div class="runner-title-group">
+                <h3 id="runnerChapterTitle">Percentage</h3>
+                <span id="runnerSubjectSubtitle">Quantitative Aptitude • Chapter Practice Drill</span>
+              </div>
+            </div>
+
+            <div class="runner-center">
+              <div class="runner-progress-pill">
+                <span id="runnerQCounter">Question 1 of 1,250</span>
+              </div>
+            </div>
+
+            <div class="runner-right">
+              <div class="runner-stat-pill" title="Chapter Accuracy">
+                <i class="fa-solid fa-bullseye text-indigo"></i> <span id="runnerAccuracyText">0%</span>
+              </div>
+              <div class="runner-stat-pill" title="Time spent on this question">
+                <i class="fa-solid fa-stopwatch text-muted"></i> <span id="runnerQuestionTimer">00:00</span>
+              </div>
+              <button class="btn-icon" id="runnerBookmarkBtn" title="Bookmark Question" onclick="PracticeEngine.toggleBookmark()">
+                <i class="fa-regular fa-bookmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Runner Main Question Box -->
+          <div class="runner-question-container">
+            
+            <div class="q-meta-row">
+              <div class="q-meta-tags">
+                <span class="badge badge-primary" id="runnerSubjectBadge">Maths</span>
+                <span class="badge" id="runnerTopicBadge">Percentage</span>
+                <span class="badge" id="runnerDifficultyBadge">Medium</span>
+                <span class="badge badge-outline" id="runnerExamTag">SSC CGL 2023</span>
+              </div>
+              <div class="text-muted text-xs">
+                Question ID: <span id="runnerQuestionId">math_q_1</span>
+              </div>
+            </div>
+
+            <!-- Question Text -->
+            <div class="question-text-box" id="runnerQuestionText">
+              <!-- Text -->
+            </div>
+
+            <!-- 4 Options (A, B, C, D) -->
+            <div class="options-container" id="runnerOptionsContainer">
+              <!-- 4 interactive options -->
+            </div>
+
+            <!-- Submit Answer Action Button (Before submitting) -->
+            <div class="runner-action-row" id="runnerSubmitActionRow">
+              <button class="btn btn-outline" onclick="PracticeEngine.skipQuestion()">
+                Skip Question
+              </button>
+              <button class="btn btn-primary btn-lg" id="runnerSubmitBtn" onclick="PracticeEngine.submitCurrentAnswer()">
+                <i class="fa-solid fa-check"></i> Submit Answer & View Solution
+              </button>
+            </div>
+
+            <!-- Instant Detailed Solution & Step-by-Step Explanation Box (Shown immediately after submitting) -->
+            <div class="instant-solution-card" id="runnerSolutionCard" style="display: none;">
+              <div class="sol-header">
+                <div class="d-flex align-center gap-2">
+                  <div class="sol-status-icon" id="runnerSolStatusIcon">
+                    <i class="fa-solid fa-circle-check text-success"></i>
+                  </div>
+                  <div>
+                    <h4 id="runnerSolStatusText">Correct Answer!</h4>
+                    <span class="text-xs text-muted" id="runnerSolSubText"></span>
+                  </div>
+                </div>
+                <span class="badge badge-outline text-muted">PDF Source Verified</span>
+              </div>
+
+              <div class="sol-content mt-3">
+                <h5><i class="fa-solid fa-lightbulb text-warning"></i> Step-by-Step Solution & Shortcut Trick:</h5>
+                <div class="sol-explanation-text mt-2" id="runnerSolutionExplanation">
+                  <!-- Detailed step-by-step solution text -->
+                </div>
+              </div>
+
+              <!-- Next Question Flow Button -->
+              <div class="sol-footer mt-4">
+                <button class="btn btn-outline" onclick="PracticeEngine.prevQuestion()" id="runnerPrevBtn">
+                  <i class="fa-solid fa-chevron-left"></i> Previous Question
+                </button>
+                <button class="btn btn-gradient btn-lg" onclick="PracticeEngine.nextQuestion()" id="runnerNextBtn">
+                  Next Question <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+
+        <!-- ================= 1. DASHBOARD VIEW ================= -->
+        <section class="view-section" id="view-dashboard">
+          
+          <!-- Banner Hero -->
+          <div class="dashboard-hero">
+            <div class="hero-content">
+              <div class="hero-badge"><i class="fa-solid fa-award"></i> SSC CGL Tier 1 & 2 Engine</div>
+              <h2>Crack SSC CGL with Chapter-Wise Mastery</h2>
+              <p>Practice authentic questions organized by Subject and Chapter with genuine unique questions extracted from your standard books (Maths, English, Reasoning, GK/GS).</p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" onclick="App.navigateTo('practice-hub')">
+                  <i class="fa-solid fa-graduation-cap"></i> Start Practice Session
+                </button>
+                <button class="btn btn-outline" onclick="App.navigateTo('mock-test')">
+                  <i class="fa-solid fa-stopwatch"></i> Take 100Q Mock Test
+                </button>
+                <button class="btn btn-subtle" onclick="App.navigateTo('pdf-uploader')">
+                  <i class="fa-solid fa-upload"></i> Import Book PDFs
+                </button>
+              </div>
+            </div>
+            <div class="hero-stats-card">
+              <div class="stat-circle-wrapper">
+                <div class="circular-progress" id="heroExamReadiness" style="--progress: 0deg;">
+                  <div class="inner-circle">
+                    <span class="percent" id="heroReadinessText">0%</span>
+                    <span class="label">Readiness</span>
+                  </div>
+                </div>
+              </div>
+              <div class="hero-stat-details">
+                <div class="h-stat-item">
+                  <span class="h-val" id="heroTotalQuestions">0</span>
+                  <span class="h-lbl">Questions Bank</span>
+                </div>
+                <div class="h-stat-item">
+                  <span class="h-val" id="heroMasteredTopics">0/48</span>
+                  <span class="h-lbl">Chapters Active</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Subject Cards Grid -->
+          <div class="section-heading-row">
+            <h3><i class="fa-solid fa-book-open"></i> Subject Wise Breakdown</h3>
+            <span class="text-muted">Maths • English • Reasoning • General Awareness</span>
+          </div>
+
+          <div class="subject-cards-grid">
+            <!-- Maths Card -->
+            <div class="subject-card card-maths" onclick="PracticeEngine.openSubjectChapters('Maths')">
+              <div class="subject-icon"><i class="fa-solid fa-calculator"></i></div>
+              <div class="subject-info">
+                <h4>Quantitative Aptitude</h4>
+                <p class="book-tag"><i class="fa-solid fa-book"></i> Fatman 2nd Ed / Pinnacle</p>
+                <div class="subject-meta">
+                  <span id="mathsQCount">0 Questions</span> • <span id="mathsTopicCount">0 Topics</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="mathsProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="subject-action">
+                <button class="btn-icon"><i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+
+            <!-- English Card -->
+            <div class="subject-card card-english" onclick="PracticeEngine.openSubjectChapters('English')">
+              <div class="subject-icon"><i class="fa-solid fa-spell-check"></i></div>
+              <div class="subject-info">
+                <h4>English Comprehension</h4>
+                <p class="book-tag"><i class="fa-solid fa-book"></i> Pinnacle 8th Edition</p>
+                <div class="subject-meta">
+                  <span id="englishQCount">0 Questions</span> • <span id="englishTopicCount">0 Topics</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="englishProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="subject-action">
+                <button class="btn-icon"><i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+
+            <!-- Reasoning Card -->
+            <div class="subject-card card-reasoning" onclick="PracticeEngine.openSubjectChapters('Reasoning')">
+              <div class="subject-icon"><i class="fa-solid fa-brain"></i></div>
+              <div class="subject-info">
+                <h4>General Intelligence & Reasoning</h4>
+                <p class="book-tag"><i class="fa-solid fa-book"></i> Pinnacle 8th Edition</p>
+                <div class="subject-meta">
+                  <span id="reasoningQCount">0 Questions</span> • <span id="reasoningTopicCount">0 Topics</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="reasoningProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="subject-action">
+                <button class="btn-icon"><i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+
+            <!-- GK / GS Card -->
+            <div class="subject-card card-gk" onclick="PracticeEngine.openSubjectChapters('GK/GS')">
+              <div class="subject-icon"><i class="fa-solid fa-earth-asia"></i></div>
+              <div class="subject-info">
+                <h4>General Awareness (GK/GS)</h4>
+                <p class="book-tag"><i class="fa-solid fa-book"></i> Pinnacle 8th Edition</p>
+                <div class="subject-meta">
+                  <span id="gkQCount">0 Questions</span> • <span id="gkTopicCount">0 Topics</span>
+                </div>
+                <div class="progress-bar-wrap">
+                  <div class="progress-bar-fill" id="gkProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="subject-action">
+                <button class="btn-icon"><i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Launch Shortcuts Grid -->
+          <div class="dashboard-grid-2">
+            <!-- Recent Activity & Recent Tests -->
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-chart-line"></i> Recent Practice & Test Attempts</h3>
+                <button class="btn btn-link btn-sm" onclick="App.navigateTo('analytics')">View All</button>
+              </div>
+              <div class="card-body">
+                <div class="recent-attempts-list" id="recentAttemptsList">
+                  <div class="empty-state-mini">
+                    <i class="fa-solid fa-pen-nib"></i>
+                    <p>No tests taken yet. Start with a Practice Session or 100Q Mock Test!</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weak Chapters Alert Box -->
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-bullhorn text-warning"></i> Recommended Focus Chapters</h3>
+                <span class="badge badge-warning" id="weakTopicCountBadge">0 Found</span>
+              </div>
+              <div class="card-body">
+                <div class="weak-topics-list" id="weakTopicsList">
+                  <!-- Dynamic Items -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ================= 2. TOPIC PRACTICE VIEW (ALTERNATIVE DRILLS) ================= -->
+        <section class="view-section" id="view-topic-practice">
+          <div class="page-filter-bar">
+            <!-- Subject Selector Tabs -->
+            <div class="tab-pill-group" id="topicSubjectTabs">
+              <button class="tab-pill active" data-subject="All">All Subjects</button>
+              <button class="tab-pill" data-subject="Maths"><i class="fa-solid fa-calculator"></i> Maths</button>
+              <button class="tab-pill" data-subject="English"><i class="fa-solid fa-spell-check"></i> English</button>
+              <button class="tab-pill" data-subject="Reasoning"><i class="fa-solid fa-brain"></i> Reasoning</button>
+              <button class="tab-pill" data-subject="GK/GS"><i class="fa-solid fa-earth-asia"></i> GK/GS</button>
+            </div>
+
+            <!-- Search & Difficulty Filter -->
+            <div class="filter-actions">
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="topicSearchInput" placeholder="Search chapters (e.g., Percentage, Analogy, Polity)...">
+              </div>
+            </div>
+          </div>
+
+          <!-- Topics Explorer Accordion / Grid -->
+          <div class="topics-grid" id="topicsExplorerGrid">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+
+        <!-- ================= 3. TIMED MOCK TEST VIEW ================= -->
+        <section class="view-section" id="view-mock-test">
+          <div class="mock-test-hub">
+            <div class="mock-hero-card">
+              <div class="mock-hero-info">
+                <span class="badge badge-primary"><i class="fa-solid fa-trophy"></i> SSC CGL Tier-1 Pattern</span>
+                <h2>Official Exam Pattern Mock Test</h2>
+                <p>Simulate the exact SSC CGL computer-based exam environment with Section Switching, Live Countdown Timer, Negative Marking (-0.50), and Comprehensive Question Palette.</p>
+                
+                <div class="exam-pattern-specs">
+                  <div class="spec-item">
+                    <span class="spec-val">100</span>
+                    <span class="spec-lbl">Questions</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-val">60 Min</span>
+                    <span class="spec-lbl">Duration</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-val">200</span>
+                    <span class="spec-lbl">Max Marks</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-val">-0.50</span>
+                    <span class="spec-lbl">Negative Mark</span>
+                  </div>
+                </div>
+
+                <div class="mock-cta-row">
+                  <button class="btn btn-primary btn-lg" onclick="QuizEngine.startFullMock(100, 60)">
+                    <i class="fa-solid fa-bolt"></i> Launch Full 100Q Mock Test
+                  </button>
+                  <button class="btn btn-outline btn-lg" onclick="QuizEngine.startFullMock(50, 30)">
+                    <i class="fa-solid fa-stopwatch"></i> Quick 50Q Speed Mock (30 Min)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subject Section Breakdown -->
+            <div class="section-heading-row mt-4">
+              <h3><i class="fa-solid fa-list-check"></i> Standard Section Configuration</h3>
+            </div>
+            
+            <div class="mock-sections-grid">
+              <div class="mock-section-card">
+                <div class="m-sec-badge maths-badge">Section 1</div>
+                <h4>Quantitative Aptitude</h4>
+                <p>25 Questions • 50 Marks</p>
+                <div class="sec-topics-hint">Arithmetic, Algebra, Geometry, Trigonometry, DI</div>
+                <button class="btn btn-sm btn-subtle" onclick="QuizEngine.startSectionMock('Maths', 25, 15)">
+                  Sectional Test (25Q / 15m)
+                </button>
+              </div>
+
+              <div class="mock-section-card">
+                <div class="m-sec-badge reasoning-badge">Section 2</div>
+                <h4>General Intelligence & Reasoning</h4>
+                <p>25 Questions • 50 Marks</p>
+                <div class="sec-topics-hint">Analogy, Syllogism, Blood Relations, Coding, Series</div>
+                <button class="btn btn-sm btn-subtle" onclick="QuizEngine.startSectionMock('Reasoning', 25, 15)">
+                  Sectional Test (25Q / 15m)
+                </button>
+              </div>
+
+              <div class="mock-section-card">
+                <div class="m-sec-badge english-badge">Section 3</div>
+                <h4>English Comprehension</h4>
+                <p>25 Questions • 50 Marks</p>
+                <div class="sec-topics-hint">Error Spotting, Vocab, Idioms, Cloze Test, Grammar</div>
+                <button class="btn btn-sm btn-subtle" onclick="QuizEngine.startSectionMock('English', 25, 15)">
+                  Sectional Test (25Q / 15m)
+                </button>
+              </div>
+
+              <div class="mock-section-card">
+                <div class="m-sec-badge gk-badge">Section 4</div>
+                <h4>General Awareness (GK/GS)</h4>
+                <p>25 Questions • 50 Marks</p>
+                <div class="sec-topics-hint">History, Polity, Geography, Science, Economy, Static</div>
+                <button class="btn btn-sm btn-subtle" onclick="QuizEngine.startSectionMock('GK/GS', 25, 15)">
+                  Sectional Test (25Q / 15m)
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= 4. PYQ ARCHIVE VIEW ================= -->
+        <section class="view-section" id="view-pyq-vault">
+          <div class="pyq-header-banner">
+            <div>
+              <h2><i class="fa-solid fa-clock-rotate-left"></i> Previous Year Questions (PYQs)</h2>
+              <p>Practice authentic questions asked in SSC CGL 2023, 2022, 2021, and earlier shift exams.</p>
+            </div>
+            <div class="pyq-filter-group">
+              <select id="pyqYearSelect" class="form-select">
+                <option value="All">All Exam Years</option>
+                <option value="2023">SSC CGL 2023</option>
+                <option value="2022">SSC CGL 2022</option>
+                <option value="2021">SSC CGL 2021</option>
+                <option value="2020">SSC CGL 2020</option>
+                <option value="PYQ">General PYQ Pool</option>
+              </select>
+              <select id="pyqSubjectSelect" class="form-select">
+                <option value="All">All Subjects</option>
+                <option value="Maths">Maths</option>
+                <option value="English">English</option>
+                <option value="Reasoning">Reasoning</option>
+                <option value="GK/GS">GK/GS</option>
+              </select>
+              <button class="btn btn-primary" id="startPyqQuizBtn">
+                <i class="fa-solid fa-play"></i> Practice Filtered PYQs
+              </button>
+            </div>
+          </div>
+
+          <div class="pyq-list-container" id="pyqListContainer">
+            <!-- Populated via JS -->
+          </div>
+        </section>
+
+
+        <!-- ================= 4.1 REPEATED PYQs VIEW (AUTHENTIC 10-YEAR SSC REPEATS) ================= -->
+        <section class="view-section" id="view-repeated-pyqs">
+          <!-- Hero Banner & Stats Row -->
+          <div class="rpyq-hero-banner">
+            <div class="rpyq-hero-left">
+              <div class="rpyq-hero-tag">
+                <i class="fa-solid fa-fire text-warning"></i> Authentic SSC 10-Year Repeated Questions
+              </div>
+              <h2>Repeated Previous Year Questions (PYQs)</h2>
+              <p>Genuine questions asked across multiple shifts in SSC CGL & CHSL exams from the last 10 years (2014–2024). Categorized by GK/GS, Mathematics, English & Reasoning, and verified against official answer keys.</p>
+              
+              <div class="rpyq-quick-stats-row">
+                <div class="rpyq-stat-badge">
+                  <i class="fa-solid fa-layer-group text-primary"></i>
+                  <div><strong id="rpyqTotalCount">0</strong> <span>Questions</span></div>
+                </div>
+                <div class="rpyq-stat-badge">
+                  <i class="fa-solid fa-calendar-days text-success"></i>
+                  <div><strong id="rpyqTotalShiftsCount">0</strong> <span>Recorded</span></div>
+                </div>
+                <div class="rpyq-stat-badge">
+                  <i class="fa-solid fa-circle-check text-indigo"></i>
+                  <div><strong id="rpyqExactCount">0</strong> <span>Exact Repeats</span></div>
+                </div>
+                <div class="rpyq-stat-badge">
+                  <i class="fa-solid fa-shuffle text-warning"></i>
+                  <div><strong id="rpyqModifiedCount">0</strong> <span>Modified</span></div>
+                </div>
+                <div class="rpyq-stat-badge">
+                  <i class="fa-solid fa-lightbulb text-info"></i>
+                  <div><strong id="rpyqConceptCount">0</strong> <span>Concept Repeats</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rpyq-hero-badge-art">
+              <div class="rpyq-art-circle">
+                <i class="fa-solid fa-repeat"></i>
+                <span>HIGH FREQUENCY</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Most Repeated Spotlight Showcase -->
+          <div class="rpyq-section-box mb-4">
+            <div class="section-heading-row">
+              <div>
+                <h3><i class="fa-solid fa-fire text-danger"></i> Most Repeated Questions Spotlight</h3>
+                <p class="text-muted text-sm">Top recurring questions that appeared 5 to 7+ times in official SSC exams.</p>
+              </div>
+              <span class="badge badge-warning"><i class="fa-solid fa-star"></i> High Yield</span>
+            </div>
+            
+            <div class="most-repeated-grid" id="rpyqMostRepeatedList">
+              <!-- Dynamically populated via RepeatedPYQ.renderMostRepeatedSection() -->
+            </div>
+          </div>
+
+          <!-- Subject & Classification Filter Bar -->
+          <div class="rpyq-controls-panel">
+            <div class="rpyq-subject-tabs-row" id="rpyqSubjectTabs">
+              <button class="tab-pill active" data-subject="All">
+                <i class="fa-solid fa-globe"></i> All Subjects
+              </button>
+              <button class="tab-pill" data-subject="GK/GS">
+                <i class="fa-solid fa-earth-asia text-success"></i> GK / GS
+              </button>
+              <button class="tab-pill" data-subject="Mathematics">
+                <i class="fa-solid fa-calculator text-primary"></i> Mathematics
+              </button>
+              <button class="tab-pill" data-subject="English">
+                <i class="fa-solid fa-spell-check text-danger"></i> English
+              </button>
+              <button class="tab-pill" data-subject="Reasoning">
+                <i class="fa-solid fa-brain text-warning"></i> Reasoning
+              </button>
+            </div>
+
+            <div class="rpyq-filter-actions-row">
+              <!-- Repeat Type Filter -->
+              <div class="rpyq-select-wrap">
+                <label class="text-xs text-muted"><i class="fa-solid fa-tags"></i> Repeat Type:</label>
+                <select id="rpyqTypeSelect" class="form-select form-select-sm">
+                  <option value="All">All Repeat Types</option>
+                  <option value="Exact Repeat">Exact Repeat (Verbatim)</option>
+                  <option value="Modified Repeat">Modified Repeat (Value Changed)</option>
+                  <option value="Concept Repeat">Concept Repeat (Same Core Formula)</option>
+                </select>
+              </div>
+
+              <!-- Sorting Dropdown -->
+              <div class="rpyq-select-wrap">
+                <label class="text-xs text-muted"><i class="fa-solid fa-arrow-down-wide-short"></i> Sort By:</label>
+                <select id="rpyqSortSelect" class="form-select form-select-sm">
+                  <option value="frequency-desc">Repeat Frequency (Highest First)</option>
+                  <option value="frequency-asc">Repeat Frequency (Lowest First)</option>
+                  <option value="recent-year">Most Recent Exam Year</option>
+                  <option value="chapter">Chapter Name (A-Z)</option>
+                </select>
+              </div>
+
+              <!-- Search Bar -->
+              <div class="search-box rpyq-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="rpyqSearchInput" placeholder="Search question, formula, chapter, or exam year...">
+              </div>
+            </div>
+          </div>
+
+          <!-- Results Counter -->
+          <div class="rpyq-results-info-bar">
+            <span id="rpyqFilteredResultCount" class="text-sm font-semibold text-secondary">Loading questions...</span>
+            <div class="text-xs text-muted"><i class="fa-solid fa-circle-info"></i> Click on any option to verify answer or reveal official solution</div>
+          </div>
+
+          <!-- Main Questions Container -->
+          <div class="rpyq-questions-container" id="rpyqQuestionsList">
+            <!-- Dynamic repeated question cards -->
+          </div>
+        </section>
+
+
+        <!-- ================= 5. MISTAKE NOTEBOOK VIEW ================= -->
+        <section class="view-section" id="view-mistake-notebook">
+          <div class="notebook-header-card">
+            <div class="nb-info">
+              <h2><i class="fa-solid fa-triangle-exclamation text-danger"></i> Mistake Notebook</h2>
+              <p>Every question you answer incorrectly is automatically collected here. Review step-by-step solutions and re-practice until you achieve 100% mastery.</p>
+            </div>
+            <div class="nb-actions">
+              <button class="btn btn-danger btn-lg" id="practiceMistakesBtn" onclick="QuizEngine.startMistakePractice()">
+                <i class="fa-solid fa-rotate-right"></i> Re-Attempt All Mistakes (<span id="mistakeBadgeCount">0</span>)
+              </button>
+              <button class="btn btn-outline" onclick="DB.clearMistakes()">
+                <i class="fa-solid fa-trash-can"></i> Clear Solved
+              </button>
+            </div>
+          </div>
+
+          <div class="mistake-filter-bar">
+            <div class="tab-pill-group" id="mistakeSubjectFilter">
+              <button class="tab-pill active" data-subject="All">All Mistakes</button>
+              <button class="tab-pill" data-subject="Maths">Maths</button>
+              <button class="tab-pill" data-subject="English">English</button>
+              <button class="tab-pill" data-subject="Reasoning">Reasoning</button>
+              <button class="tab-pill" data-subject="GK/GS">GK/GS</button>
+            </div>
+          </div>
+
+          <div class="mistakes-list" id="mistakesListContainer">
+            <!-- Dynamic cards -->
+          </div>
+        </section>
+
+
+        <!-- ================= 6. BOOKMARKS VIEW ================= -->
+        <section class="view-section" id="view-bookmarks">
+          <div class="bookmarks-header-card">
+            <div class="bm-info">
+              <h2><i class="fa-solid fa-bookmark text-primary"></i> Saved & Bookmarked Questions</h2>
+              <p>Important formulas, tricky questions, and high-yield concepts you starred for revision.</p>
+            </div>
+            <div class="bm-actions">
+              <button class="btn btn-primary btn-lg" id="practiceBookmarksBtn" onclick="QuizEngine.startBookmarkPractice()">
+                <i class="fa-solid fa-play"></i> Practice Bookmarks (<span id="bmCountBadge">0</span>)
+              </button>
+              <button class="btn btn-outline" onclick="DB.clearBookmarks()">
+                <i class="fa-solid fa-trash-can"></i> Clear All
+              </button>
+            </div>
+          </div>
+
+          <div class="bookmarks-list" id="bookmarksListContainer">
+            <!-- Dynamic cards -->
+          </div>
+        </section>
+
+
+        <!-- ================= 7. ANALYTICS VIEW ================= -->
+        <section class="view-section" id="view-analytics">
+          <div class="analytics-grid">
+            <!-- Summary Stats -->
+            <div class="analytics-stats-row">
+              <div class="stat-card">
+                <div class="stat-icon-wrap icon-blue"><i class="fa-solid fa-clipboard-question"></i></div>
+                <div class="stat-data">
+                  <span class="stat-num" id="statTotalAttempts">0</span>
+                  <span class="stat-title">Total Questions Attempted</span>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon-wrap icon-green"><i class="fa-solid fa-circle-check"></i></div>
+                <div class="stat-data">
+                  <span class="stat-num" id="statCorrectCount">0</span>
+                  <span class="stat-title">Correct Answers</span>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon-wrap icon-red"><i class="fa-solid fa-circle-xmark"></i></div>
+                <div class="stat-data">
+                  <span class="stat-num" id="statWrongCount">0</span>
+                  <span class="stat-title">Incorrect Answers</span>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon-wrap icon-purple"><i class="fa-solid fa-stopwatch"></i></div>
+                <div class="stat-data">
+                  <span class="stat-num" id="statAvgSpeed">0s</span>
+                  <span class="stat-title">Avg Time / Question</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts Row 1: Radar & Progress Line -->
+            <div class="charts-row">
+              <div class="card chart-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-radar"></i> Subject Mastery Radar</h3>
+                  <span class="text-muted">Accuracy % by Subject</span>
+                </div>
+                <div class="card-body chart-container">
+                  <canvas id="subjectRadarChart"></canvas>
+                </div>
+              </div>
+
+              <div class="card chart-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-chart-line"></i> Score Trend (Last 10 Tests)</h3>
+                  <span class="text-muted">Score progression</span>
+                </div>
+                <div class="card-body chart-container">
+                  <canvas id="scoreTrendChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts Row 2: Accuracy Breakdown & Weak Chapters -->
+            <div class="charts-row">
+              <div class="card chart-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-chart-bar"></i> Subject Wise Accuracy (%)</h3>
+                </div>
+                <div class="card-body chart-container">
+                  <canvas id="subjectAccuracyBarChart"></canvas>
+                </div>
+              </div>
+
+              <div class="card chart-card">
+                <div class="card-header">
+                  <h3><i class="fa-solid fa-clock"></i> Time Investment by Subject</h3>
+                </div>
+                <div class="card-body chart-container">
+                  <canvas id="timeInvestmentDoughnutChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= 8. PDF UPLOADER & EXTRACTOR VIEW ================= -->
+        <section class="view-section" id="view-pdf-uploader">
+          <div class="uploader-header-banner">
+            <div>
+              <h2><i class="fa-solid fa-file-pdf text-danger"></i> Multi-Subject PDF Extractor</h2>
+              <p>Upload your 4 SSC CGL PDFs or process files directly. The AI extractor parses <strong>Subject → Chapter/Topic → Questions with Options, Answers, and Solutions</strong>.</p>
+            </div>
+            <div class="detected-files-pill">
+              <i class="fa-solid fa-folder-open"></i> 4 Standard SSC CGL Books Supported
+            </div>
+          </div>
+
+          <!-- 4 Subject Dropzones Grid -->
+          <div class="pdf-dropzones-grid">
+            
+            <!-- Maths Dropzone (Fatman / Pinnacle) -->
+            <div class="pdf-dropzone-card" id="dropzoneMaths" data-subject="Maths">
+              <div class="dz-header">
+                <div class="dz-subject-badge badge-maths"><i class="fa-solid fa-calculator"></i> Maths</div>
+                <span class="dz-rec-file">Fatman 2nd edition.pdf</span>
+              </div>
+              <div class="dz-body">
+                <i class="fa-solid fa-cloud-arrow-up dz-icon"></i>
+                <h5>Drag & Drop Maths PDF</h5>
+                <p>or click to browse file</p>
+                <input type="file" class="pdf-file-input" id="fileInputMaths" accept=".pdf" data-subject="Maths">
+                <div class="dz-file-info" id="fileInfoMaths">Ready to extract</div>
+              </div>
+              <div class="dz-footer">
+                <button class="btn btn-sm btn-primary w-100" onclick="PDFParser.triggerSubjectUpload('Maths')">
+                  <i class="fa-solid fa-file-arrow-up"></i> Select Maths PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- English Dropzone (Pinnacle 8th) -->
+            <div class="pdf-dropzone-card" id="dropzoneEnglish" data-subject="English">
+              <div class="dz-header">
+                <div class="dz-subject-badge badge-english"><i class="fa-solid fa-spell-check"></i> English</div>
+                <span class="dz-rec-file">English pinnacle 8th.pdf</span>
+              </div>
+              <div class="dz-body">
+                <i class="fa-solid fa-cloud-arrow-up dz-icon"></i>
+                <h5>Drag & Drop English PDF</h5>
+                <p>or click to browse file</p>
+                <input type="file" class="pdf-file-input" id="fileInputEnglish" accept=".pdf" data-subject="English">
+                <div class="dz-file-info" id="fileInfoEnglish">Ready to extract</div>
+              </div>
+              <div class="dz-footer">
+                <button class="btn btn-sm btn-primary w-100" onclick="PDFParser.triggerSubjectUpload('English')">
+                  <i class="fa-solid fa-file-arrow-up"></i> Select English PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Reasoning Dropzone (Pinnacle 8th) -->
+            <div class="pdf-dropzone-card" id="dropzoneReasoning" data-subject="Reasoning">
+              <div class="dz-header">
+                <div class="dz-subject-badge badge-reasoning"><i class="fa-solid fa-brain"></i> Reasoning</div>
+                <span class="dz-rec-file">Reasoning pinnacle 8th.pdf</span>
+              </div>
+              <div class="dz-body">
+                <i class="fa-solid fa-cloud-arrow-up dz-icon"></i>
+                <h5>Drag & Drop Reasoning PDF</h5>
+                <p>or click to browse file</p>
+                <input type="file" class="pdf-file-input" id="fileInputReasoning" accept=".pdf" data-subject="Reasoning">
+                <div class="dz-file-info" id="fileInfoReasoning">Ready to extract</div>
+              </div>
+              <div class="dz-footer">
+                <button class="btn btn-sm btn-primary w-100" onclick="PDFParser.triggerSubjectUpload('Reasoning')">
+                  <i class="fa-solid fa-file-arrow-up"></i> Select Reasoning PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- GK/GS Dropzone (Pinnacle 8th) -->
+            <div class="pdf-dropzone-card" id="dropzoneGK" data-subject="GK/GS">
+              <div class="dz-header">
+                <div class="dz-subject-badge badge-gk"><i class="fa-solid fa-earth-asia"></i> GK / GS</div>
+                <span class="dz-rec-file">GS pinnacle 8th.pdf</span>
+              </div>
+              <div class="dz-body">
+                <i class="fa-solid fa-cloud-arrow-up dz-icon"></i>
+                <h5>Drag & Drop GK/GS PDF</h5>
+                <p>or click to browse file</p>
+                <input type="file" class="pdf-file-input" id="fileInputGK" accept=".pdf" data-subject="GK/GS">
+                <div class="dz-file-info" id="fileInfoGK">Ready to extract</div>
+              </div>
+              <div class="dz-footer">
+                <button class="btn btn-sm btn-primary w-100" onclick="PDFParser.triggerSubjectUpload('GK/GS')">
+                  <i class="fa-solid fa-file-arrow-up"></i> Select GK/GS PDF
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Extraction Progress Modal / Live Bar -->
+          <div class="card extraction-monitor-card mt-4" id="extractionMonitor" style="display: none;">
+            <div class="card-header">
+              <div class="d-flex align-center gap-2">
+                <div class="spinner-sm"></div>
+                <div>
+                  <h4 id="extractStatusTitle">Extracting Questions from PDF...</h4>
+                  <span class="text-muted" id="extractStatusSub">Processing text, detecting MCQ formats and solutions</span>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-outline" id="cancelExtractBtn" onclick="PDFParser.cancelExtraction()">Cancel</button>
+            </div>
+            <div class="card-body">
+              <div class="progress-bar-wrap mb-2">
+                <div class="progress-bar-fill" id="extractProgressBar" style="width: 0%;"></div>
+              </div>
+              <div class="d-flex justify-between text-muted text-sm">
+                <span id="extractPageCount">Page 0 / 0</span>
+                <span id="extractQFoundCount">0 Questions Extracted</span>
+                <span id="extractTopicCount">0 Chapters Detected</span>
+              </div>
+              <div class="extraction-live-log mt-3" id="extractLiveLog">
+                <!-- Live logs -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Raw Text / Manual Paste Fallback Tool -->
+          <div class="card mt-4">
+            <div class="card-header" style="cursor: pointer;" onclick="App.toggleManualPasteBox()">
+              <div class="d-flex align-center gap-2">
+                <i class="fa-solid fa-paste text-indigo"></i>
+                <h4>Paste Questions / OCR Text (Instant Importer)</h4>
+              </div>
+              <i class="fa-solid fa-chevron-down" id="pasteBoxChevron"></i>
+            </div>
+            <div class="card-body" id="manualPasteBody" style="display: none;">
+              <p class="text-muted mb-2">You can also paste raw text copied from any PDF or notes. The engine will auto-detect questions, options, answers, and solutions!</p>
+              <div class="row-2 mb-2">
+                <select id="pasteSubjectSelect" class="form-select">
+                  <option value="Maths">Maths</option>
+                  <option value="English">English</option>
+                  <option value="Reasoning">Reasoning</option>
+                  <option value="GK/GS">GK/GS</option>
+                </select>
+                <input type="text" id="pasteTopicInput" class="form-control" placeholder="Chapter Name (e.g. Percentage, Analogy)">
+              </div>
+              <textarea id="pasteRawTextArea" class="form-control" rows="6" placeholder="Paste questions text here... e.g.&#10;1. A and B can do a work in 12 days...&#10;(a) 20 days&#10;(b) 24 days&#10;(c) 30 days&#10;(d) 18 days&#10;Ans. (b)&#10;Solution: Total work = ..."></textarea>
+              <div class="d-flex justify-end mt-2">
+                <button class="btn btn-primary" onclick="PDFParser.processPastedText()">
+                  <i class="fa-solid fa-bolt"></i> Extract & Add to Bank
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= 9. ADMIN PANEL & QUESTION REVIEW ================= -->
+        <section class="view-section" id="view-admin-panel">
+          <div class="admin-toolbar-card">
+            <div class="admin-top-row">
+              <div>
+                <h2><i class="fa-solid fa-sliders text-accent"></i> Question Bank & Admin Panel</h2>
+                <p>Review, edit, verify, filter and approve extracted questions across all 4 subjects.</p>
+              </div>
+              <div class="admin-actions-group">
+                <button class="btn btn-primary" onclick="Admin.openAddQuestionModal()">
+                  <i class="fa-solid fa-plus"></i> Add Question
+                </button>
+                <button class="btn btn-outline" onclick="Admin.exportBankJSON()">
+                  <i class="fa-solid fa-file-export"></i> Export JSON
+                </button>
+                <button class="btn btn-outline" onclick="Admin.importBankJSON()">
+                  <i class="fa-solid fa-file-import"></i> Import JSON
+                </button>
+                <button class="btn btn-danger btn-outline" onclick="Admin.confirmResetBank()">
+                  <i class="fa-solid fa-trash-can"></i> Reset Bank
+                </button>
+              </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="admin-filter-bar mt-3">
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="adminSearchInput" placeholder="Search questions or options...">
+              </div>
+              <select id="adminSubjectFilter" class="form-select">
+                <option value="All">All Subjects</option>
+                <option value="Maths">Maths</option>
+                <option value="English">English</option>
+                <option value="Reasoning">Reasoning</option>
+                <option value="GK/GS">GK/GS</option>
+              </select>
+              <select id="adminTopicFilter" class="form-select">
+                <option value="All">All Chapters</option>
+              </select>
+              <select id="adminDifficultyFilter" class="form-select">
+                <option value="All">All Difficulties</option>
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+              <select id="adminStatusFilter" class="form-select">
+                <option value="All">All Statuses</option>
+                <option value="Approved">Approved</option>
+                <option value="Pending">Pending Review</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Questions Table / Grid -->
+          <div class="admin-table-container mt-3">
+            <table class="admin-table" id="adminQuestionsTable">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">#</th>
+                  <th style="width: 110px;">Subject</th>
+                  <th style="width: 150px;">Chapter</th>
+                  <th>Question & Options</th>
+                  <th style="width: 80px;">Ans</th>
+                  <th style="width: 90px;">Difficulty</th>
+                  <th style="width: 90px;">Status</th>
+                  <th style="width: 110px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminQuestionsTbody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination-bar" id="adminPaginationBar">
+            <span id="adminPaginationInfo" class="text-muted">Showing 1-25 of 120</span>
+            <div class="pagination-btns" id="adminPaginationBtns">
+              <!-- Dynamic buttons -->
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+  </div>
+
+
+  <!-- ================= QUIZ PLAYER OVERLAY (FULL SCREEN EXAM & PRACTICE) ================= -->
+  <div class="quiz-player-modal" id="quizPlayerModal" style="display: none;">
+    
+    <!-- Quiz Top Header -->
+    <div class="quiz-header">
+      <div class="quiz-header-left">
+        <div class="quiz-badge" id="quizModeBadge">SSC CGL Practice</div>
+        <div class="quiz-title-info">
+          <h3 id="quizTitle">Percentage & Profit Loss</h3>
+          <span id="quizSubtitle">Maths • Chapter Drill</span>
+        </div>
+      </div>
+
+      <!-- Section Tabs (for Full Mock Test) -->
+      <div class="quiz-section-tabs" id="quizSectionTabs" style="display: none;">
+        <button class="q-sec-tab active" data-sec="Reasoning">Reasoning (<span class="sec-q-count">25</span>)</button>
+        <button class="q-sec-tab" data-sec="GK/GS">GK/GS (<span class="sec-q-count">25</span>)</button>
+        <button class="q-sec-tab" data-sec="Maths">Quant (<span class="sec-q-count">25</span>)</button>
+        <button class="q-sec-tab" data-sec="English">English (<span class="sec-q-count">25</span>)</button>
+      </div>
+
+      <div class="quiz-header-right">
+        <!-- Live Countdown Timer -->
+        <div class="quiz-timer-box" id="quizTimerBox">
+          <i class="fa-solid fa-clock"></i>
+          <span id="quizTimerText">00:00</span>
+        </div>
+
+        <button class="btn btn-danger btn-sm" id="quizSubmitBtn" onclick="QuizEngine.confirmSubmit()">
+          <i class="fa-solid fa-paper-plane"></i> Submit Test
+        </button>
+        <button class="btn-close-quiz" onclick="QuizEngine.exitQuiz()" title="Exit Quiz">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quiz Main Body (Question Screen + Palette) -->
+    <div class="quiz-body-layout">
+      
+      <!-- Question Card Area -->
+      <div class="quiz-question-area">
+        
+        <!-- Question Meta & Bookmark -->
+        <div class="q-meta-row">
+          <div class="q-number-pill">
+            Question <span id="qCurrentIndex">1</span> of <span id="qTotalCount">25</span>
+          </div>
+          <div class="q-meta-tags">
+            <span class="badge" id="qSubjectBadge">Maths</span>
+            <span class="badge" id="qTopicBadge">Percentage</span>
+            <span class="badge" id="qDifficultyBadge">Medium</span>
+            <span class="badge badge-outline" id="qYearBadge">SSC CGL 2023</span>
+          </div>
+          <div class="q-actions-top">
+            <button class="btn-icon" id="qBookmarkBtn" title="Bookmark Question" onclick="QuizEngine.toggleCurrentBookmark()">
+              <i class="fa-regular fa-bookmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Text -->
+        <div class="question-text-box" id="questionTextBox">
+          <!-- Text -->
+        </div>
+
+        <!-- Options Container -->
+        <div class="options-container" id="optionsContainer">
+          <!-- 4 Options dynamically rendered -->
+        </div>
+
+        <!-- Instant Explanation Card (visible in practice mode after answering or clicking explain) -->
+        <div class="explanation-box" id="explanationBox" style="display: none;">
+          <div class="exp-header">
+            <i class="fa-solid fa-lightbulb text-warning"></i>
+            <h4>Detailed Solution & Shortcut:</h4>
+          </div>
+          <div class="exp-content" id="explanationContent">
+            <!-- Dynamic Solution -->
+          </div>
+        </div>
+
+        <!-- Quiz Navigation Controls -->
+        <div class="quiz-nav-footer">
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline" id="qPrevBtn" onclick="QuizEngine.prevQuestion()">
+              <i class="fa-solid fa-chevron-left"></i> Previous
+            </button>
+            <button class="btn btn-subtle" id="qMarkReviewBtn" onclick="QuizEngine.markForReview()">
+              <i class="fa-solid fa-flag"></i> Mark for Review
+            </button>
+            <button class="btn btn-subtle" id="qClearResponseBtn" onclick="QuizEngine.clearResponse()">
+              <i class="fa-solid fa-eraser"></i> Clear Response
+            </button>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline" id="qShowSolutionBtn" onclick="QuizEngine.toggleSolution()">
+              <i class="fa-solid fa-lightbulb"></i> View Solution
+            </button>
+            <button class="btn btn-primary" id="qNextBtn" onclick="QuizEngine.nextQuestion()">
+              Save & Next <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Question Palette Sidebar (Exam Simulation) -->
+      <div class="quiz-palette-sidebar" id="quizPaletteSidebar">
+        <div class="palette-header">
+          <h4>Question Palette</h4>
+          <span class="text-muted text-xs">Click number to jump</span>
+        </div>
+
+        <!-- Palette Status Legend -->
+        <div class="palette-legend">
+          <div class="legend-item"><span class="pal-dot answered"></span> Answered</div>
+          <div class="legend-item"><span class="pal-dot not-answered"></span> Unanswered</div>
+          <div class="legend-item"><span class="pal-dot review"></span> Marked Review</div>
+          <div class="legend-item"><span class="pal-dot not-visited"></span> Not Visited</div>
+        </div>
+
+        <!-- Palette Grid Buttons -->
+        <div class="palette-grid" id="paletteGrid">
+          <!-- Dynamic 1..100 buttons -->
+        </div>
+
+        <!-- Quick Summary Box -->
+        <div class="palette-summary-card">
+          <div class="pal-stat-row">
+            <span>Answered:</span>
+            <strong id="palAnsweredCount" class="text-success">0</strong>
+          </div>
+          <div class="pal-stat-row">
+            <span>Not Answered:</span>
+            <strong id="palUnansweredCount" class="text-danger">0</strong>
+          </div>
+          <div class="pal-stat-row">
+            <span>Marked for Review:</span>
+            <strong id="palReviewCount" class="text-purple">0</strong>
+          </div>
+          <div class="pal-stat-row">
+            <span>Not Visited:</span>
+            <strong id="palNotVisitedCount" class="text-muted">0</strong>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ================= QUIZ RESULT MODAL ================= -->
+  <div class="modal-overlay" id="quizResultModal" style="display: none;">
+    <div class="modal-card result-modal-card">
+      <div class="result-header">
+        <div class="result-trophy-icon"><i class="fa-solid fa-trophy"></i></div>
+        <h2>Test Performance Summary</h2>
+        <p id="resultQuizTitle">SSC CGL Tier 1 Mock Test</p>
+      </div>
+
+      <!-- Scoreboard Grid -->
+      <div class="result-score-grid">
+        <div class="r-score-card score-main">
+          <span class="r-lbl">Score Obtained</span>
+          <span class="r-val" id="resNetScore">0 / 200</span>
+          <span class="r-sub" id="resMarksDetail">+0 Correct • -0 Negative</span>
+        </div>
+        <div class="r-score-card">
+          <span class="r-lbl">Accuracy</span>
+          <span class="r-val text-accent" id="resAccuracy">0%</span>
+          <span class="r-sub" id="resAccuracyComment">Keep practicing!</span>
+        </div>
+        <div class="r-score-card">
+          <span class="r-lbl">Time Taken</span>
+          <span class="r-val" id="resTimeTaken">00:00</span>
+          <span class="r-sub" id="resSpeed">0s / question</span>
+        </div>
+      </div>
+
+      <!-- Questions Breakdown Bar -->
+      <div class="result-breakdown-bar mt-3">
+        <div class="res-item text-success">
+          <i class="fa-solid fa-circle-check"></i> <strong id="resCorrectCount">0</strong> Correct
+        </div>
+        <div class="res-item text-danger">
+          <i class="fa-solid fa-circle-xmark"></i> <strong id="resWrongCount">0</strong> Incorrect
+        </div>
+        <div class="res-item text-muted">
+          <i class="fa-solid fa-circle-minus"></i> <strong id="resSkippedCount">0</strong> Skipped
+        </div>
+      </div>
+
+      <!-- Subject-Wise Result Table -->
+      <div class="res-subject-table-wrap mt-3">
+        <table class="res-subject-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Attempted</th>
+              <th>Correct</th>
+              <th>Wrong</th>
+              <th>Accuracy</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="resSubjectTbody">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Actions -->
+      <div class="result-modal-actions mt-4">
+        <button class="btn btn-outline" onclick="QuizEngine.reviewAllSolutions()">
+          <i class="fa-solid fa-list-check"></i> Review All Solutions
+        </button>
+        <button class="btn btn-danger" onclick="QuizEngine.practiceTestMistakes()">
+          <i class="fa-solid fa-rotate-right"></i> Practice Incorrect Qs
+        </button>
+        <button class="btn btn-primary" onclick="QuizEngine.closeResultModal()">
+          <i class="fa-solid fa-house"></i> Back to Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= EDIT / ADD QUESTION MODAL ================= -->
+  <div class="modal-overlay" id="questionEditModal" style="display: none;">
+    <div class="modal-card edit-modal-card">
+      <div class="modal-header">
+        <h3 id="editModalTitle">Add Question to Question Bank</h3>
+        <button class="btn-close-modal" onclick="Admin.closeEditModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="questionEditForm" onsubmit="Admin.saveQuestionForm(event)">
+        <input type="hidden" id="editQuestionId">
+        
+        <div class="row-3 mb-2">
+          <div>
+            <label class="form-label">Subject</label>
+            <select id="editSubject" class="form-select" required onchange="Admin.onEditSubjectChange()">
+              <option value="Maths">Quantitative Aptitude (Maths)</option>
+              <option value="English">English Comprehension</option>
+              <option value="Reasoning">General Intelligence & Reasoning</option>
+              <option value="GK/GS">General Awareness (GK/GS)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Chapter / Topic</label>
+            <input type="text" id="editTopic" class="form-control" required placeholder="e.g. Percentage, Analogy">
+          </div>
+          <div>
+            <label class="form-label">Difficulty</label>
+            <select id="editDifficulty" class="form-select">
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">Question Text</label>
+          <textarea id="editQuestionText" class="form-control" rows="3" required placeholder="Enter the complete question text (supports LaTeX math e.g. $x^2 + y^2 = r^2$ or \frac{a}{b})..."></textarea>
+        </div>
+
+        <div class="mb-2" id="editMathPreviewBox" style="display: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.75rem 1rem;">
+          <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem;">
+            <i class="fa-solid fa-square-root-variable"></i> LIVE FORMULA PREVIEW (KaTeX)
+          </div>
+          <div id="editMathPreviewContent" style="font-size: 0.95rem; min-height: 1.5rem;"></div>
+        </div>
+
+        <div class="row-2 mb-2">
+          <div>
+            <label class="form-label">Option A</label>
+            <input type="text" id="editOptionA" class="form-control" required placeholder="Option (A) text">
+          </div>
+          <div>
+            <label class="form-label">Option B</label>
+            <input type="text" id="editOptionB" class="form-control" required placeholder="Option (B) text">
+          </div>
+        </div>
+
+        <div class="row-2 mb-2">
+          <div>
+            <label class="form-label">Option C</label>
+            <input type="text" id="editOptionC" class="form-control" required placeholder="Option (C) text">
+          </div>
+          <div>
+            <label class="form-label">Option D</label>
+            <input type="text" id="editOptionD" class="form-control" required placeholder="Option (D) text">
+          </div>
+        </div>
+
+        <div class="row-2 mb-2">
+          <div>
+            <label class="form-label">Correct Answer</label>
+            <select id="editCorrectOption" class="form-select" required>
+              <option value="A">Option A</option>
+              <option value="B">Option B</option>
+              <option value="C">Option C</option>
+              <option value="D">Option D</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">PYQ / Exam Tag</label>
+            <input type="text" id="editExamTag" class="form-control" placeholder="e.g. SSC CGL 2023 Tier-1">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Detailed Solution & Shortcut</label>
+          <textarea id="editSolution" class="form-control" rows="3" placeholder="Explain the step-by-step method and short trick..."></textarea>
+        </div>
+
+        <div class="d-flex justify-end gap-2">
+          <button type="button" class="btn btn-outline" onclick="Admin.closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Question</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= USER AUTHENTICATION & CLOUD SYNC MODAL ================= -->
+  <div class="modal-overlay" id="userAuthModal" style="display: none;">
+    <div class="modal-card auth-modal-card">
+      <div class="modal-header">
+        <div class="d-flex align-center gap-2">
+          <i class="fa-solid fa-circle-user text-primary" style="font-size: 1.35rem;"></i>
+          <h3 id="authModalTitle">Aspirant Profile & Device Sync</h3>
+        </div>
+        <button class="btn-close-modal" onclick="UserAuth.closeAuthModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="auth-modal-tabs">
+        <button class="auth-modal-tab active" data-tab="profile" onclick="UserAuth.renderAuthModal('profile')">
+          <i class="fa-solid fa-id-card"></i> My Profile
+        </button>
+        <button class="auth-modal-tab" data-tab="switch" onclick="UserAuth.renderAuthModal('switch')">
+          <i class="fa-solid fa-users"></i> Switch User
+        </button>
+        <button class="auth-modal-tab" data-tab="login" onclick="UserAuth.renderAuthModal('login')">
+          <i class="fa-solid fa-right-to-bracket"></i> Log In
+        </button>
+        <button class="auth-modal-tab" data-tab="register" onclick="UserAuth.renderAuthModal('register')">
+          <i class="fa-solid fa-user-plus"></i> New Profile
+        </button>
+        <button class="auth-modal-tab" data-tab="sync" onclick="UserAuth.renderAuthModal('sync')">
+          <i class="fa-solid fa-rotate"></i> Cloud Sync
+        </button>
+      </div>
+
+      <!-- Tab Panes -->
+      <div class="auth-modal-body">
+        
+        <!-- Pane 1: Profile -->
+        <div class="auth-tab-pane" id="authTabPane_profile">
+          <div id="profileTabContent"></div>
+        </div>
+
+        <!-- Pane 2: Switch Account -->
+        <div class="auth-tab-pane" id="authTabPane_switch" style="display: none;">
+          <p class="text-sm text-secondary mb-3">All profiles on this device maintain separate chapters progress, attempts, and bookmarks:</p>
+          <div class="saved-users-list" id="savedUsersList"></div>
+          <div class="mt-4 pt-3 text-center" style="border-top: 1px solid var(--border);">
+            <button class="btn btn-outline btn-sm" onclick="UserAuth.renderAuthModal('register')">
+              <i class="fa-solid fa-plus"></i> Create Another Aspirant Profile
+            </button>
+          </div>
+        </div>
+
+        <!-- Pane 3: Login Form -->
+        <div class="auth-tab-pane" id="authTabPane_login" style="display: none;">
+          <form onsubmit="UserAuth.handleLogin(event)">
+            <p class="text-sm text-secondary mb-3">Enter your Name or Username to restore your saved progress on this or any device:</p>
+            <div class="mb-3">
+              <label class="form-label">Name or Username</label>
+              <input type="text" id="loginIdentifier" class="form-control" placeholder="e.g. Vikram Sharma or aspirant_1" required autocomplete="username">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">PIN / Password (Optional)</label>
+              <input type="password" id="loginPin" class="form-control" placeholder="Leave empty if you didn't set a PIN" autocomplete="current-password">
+            </div>
+            <div class="d-flex justify-end gap-2 mt-4">
+              <button type="button" class="btn btn-outline" onclick="UserAuth.closeAuthModal()">Cancel</button>
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Log In & Restore Progress</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Pane 4: Register Form -->
+        <div class="auth-tab-pane" id="authTabPane_register" style="display: none;">
+          <form onsubmit="UserAuth.handleRegister(event)">
+            <p class="text-sm text-secondary mb-3">Create a dedicated preparation profile. Your preparation history will be isolated and persistently saved.</p>
+            <div class="mb-3">
+              <label class="form-label">Your Full Name</label>
+              <input type="text" id="regName" class="form-control" placeholder="e.g. Rahul Verma" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Target Exam</label>
+              <select id="regExam" class="form-control">
+                <option value="SSC CGL 2025" selected>SSC CGL 2025</option>
+                <option value="SSC CGL 2026">SSC CGL 2026</option>
+                <option value="SSC CHSL 2025">SSC CHSL 2025</option>
+                <option value="SSC CPO / GD">SSC CPO / GD</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email (Optional - for cross-device identification)</label>
+              <input type="email" id="regEmail" class="form-control" placeholder="name@example.com">
+            </div>
+            <div class="d-flex justify-end gap-2 mt-4">
+              <button type="button" class="btn btn-outline" onclick="UserAuth.closeAuthModal()">Cancel</button>
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-check"></i> Create Profile</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Pane 5: Cloud & Device Sync -->
+        <div class="auth-tab-pane" id="authTabPane_sync" style="display: none;">
+          <div class="sync-grid">
+            <!-- Box 1: Device Sync Key -->
+            <div class="sync-card">
+              <div class="sync-card-icon"><i class="fa-solid fa-key text-primary"></i></div>
+              <h4>Your Device Sync Code</h4>
+              <p class="text-xs text-secondary mt-1">Use this code or copy your sync token to transfer all progress to another phone or computer.</p>
+              <div class="sync-code-box mt-3">
+                <code id="userSyncCodeDisplay">SSC-00000</code>
+                <button class="btn btn-sm btn-primary" onclick="UserAuth.copySyncKey()">
+                  <i class="fa-solid fa-copy"></i> Copy Sync Token
+                </button>
+              </div>
+            </div>
+
+            <!-- Box 2: Restore from Sync Key -->
+            <div class="sync-card">
+              <div class="sync-card-icon"><i class="fa-solid fa-cloud-arrow-down text-accent"></i></div>
+              <h4>Restore on this Device</h4>
+              <p class="text-xs text-secondary mt-1">Paste a Sync Token from your other device to instantly load your progress here:</p>
+              <div class="d-flex gap-2 mt-3">
+                <input type="text" id="pasteSyncKeyInput" class="form-control form-control-sm" placeholder="Paste Sync Token here...">
+                <button class="btn btn-sm btn-primary" onclick="UserAuth.restoreFromSyncKey()">Sync</button>
+              </div>
+            </div>
+
+            <!-- Box 3: Backup & Restore Files -->
+            <div class="sync-card sync-full-width">
+              <div class="d-flex align-center justify-between flex-wrap gap-2">
+                <div>
+                  <h4><i class="fa-solid fa-file-export text-success"></i> Backup & Offline Transfer</h4>
+                  <p class="text-xs text-secondary mt-1">Download your full question attempts, mistake notebook, and chapter progress as a JSON backup file.</p>
+                </div>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-outline btn-sm" onclick="UserAuth.exportBackupFile()">
+                    <i class="fa-solid fa-download"></i> Download Backup
+                  </button>
+                  <label class="btn btn-primary btn-sm mb-0" style="cursor: pointer;">
+                    <i class="fa-solid fa-upload"></i> Restore from File
+                    <input type="file" accept=".json" style="display: none;" onchange="UserAuth.importBackupFile(event)">
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/questionsData.js"></script>
+  <script src="js/mathRenderer.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/authSync.js"></script>
+  <script src="js/pdfParser.js"></script>
+  <script src="js/practiceEngine.js"></script>
+  <script src="js/quizEngine.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/repeatedPyqData.js"></script>
+  <script src="js/repeatedPyqEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
