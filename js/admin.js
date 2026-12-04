@@ -282,10 +282,13 @@ const Admin = (function() {
 
   function confirmResetBank() {
     if (confirm('Warning: This will restore the question bank to the default seed dataset. Are you sure?')) {
-      DB.resetToDefaultBank();
-      App.showToast('Question bank reset to default', 'success');
-      renderTable();
-      App.refreshAllData();
+      DB.resetToDefaultBank().then(() => {
+        App.showToast('Question bank reset to default', 'success');
+        renderTable();
+        App.refreshAllData();
+      }).catch(() => {
+        App.showToast('Could not load the default question bank. Check your connection and try again.', 'danger');
+      });
     }
   }
 

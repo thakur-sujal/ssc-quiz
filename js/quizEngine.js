@@ -527,6 +527,7 @@ const QuizEngine = (function() {
       expContent.innerHTML = `
         <p><strong>Correct Answer: Option (${q.correct})</strong></p>
         <p class="mt-2">${escapeHtml(processedSol)}</p>
+        ${App.incompleteSolutionNote(q)}
       `;
       if (window.MathRenderer) {
         MathRenderer.render(expContent);
@@ -589,8 +590,12 @@ const QuizEngine = (function() {
       expBox.style.display = 'block';
       document.getElementById('explanationContent').innerHTML = `
         <p><strong>Correct Answer: Option (${q.correct})</strong></p>
-        <p class="mt-2">${q.solution || 'Detailed step-by-step solution.'}</p>
+        <p class="mt-2">${escapeHtml(window.MathRenderer ? MathRenderer.preprocess(q.solution || 'Detailed step-by-step solution.') : (q.solution || 'Detailed step-by-step solution.'))}</p>
+        ${App.incompleteSolutionNote(q)}
       `;
+      if (window.MathRenderer) {
+        MathRenderer.render(document.getElementById('explanationContent'));
+      }
     } else {
       expBox.style.display = 'none';
     }

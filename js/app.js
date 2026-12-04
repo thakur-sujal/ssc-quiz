@@ -31,6 +31,33 @@ const App = (function() {
 
     // Default to Practice Session Hub on initial load
     PracticeEngine.openPracticeHub();
+
+    // Keep counts current as question bank subjects arrive, then load the
+    // rest of the bank in the background once the first screen is up
+    DB.on('bankLoaded', () => updateCounts());
+    setTimeout(() => {
+      DB.ensureAllSubjects().catch(err => console.warn('Background question bank load failed:', err));
+    }, 0);
+  }
+
+  // Views that read across every subject, so they wait for the whole bank
+  const VIEWS_NEEDING_FULL_BANK = new Set([
+    'dashboard', 'topic-practice', 'mock-test', 'pyq-vault', 'mistake-notebook',
+    'bookmarks', 'analytics', 'pdf-uploader', 'admin-panel'
+  ]);
+
+  function showBankLoader(section) {
+    if (!section || section.querySelector('.bank-loading-state')) return;
+    const loader = document.createElement('div');
+    loader.className = 'bank-loading-state';
+    loader.setAttribute('role', 'status');
+    loader.innerHTML = '<div class="spinner-sm"></div><span>Loading question bank…</span>';
+    section.prepend(loader);
+  }
+
+  function hideBankLoader(section) {
+    const loader = section && section.querySelector('.bank-loading-state');
+    if (loader) loader.remove();
   }
 
   function setupNavigation() {
@@ -111,6 +138,27 @@ const App = (function() {
     document.getElementById('pageTitle').textContent = t.title;
     document.getElementById('pageSubtitle').textContent = t.sub;
 
+    // Views that need every subject wait for the full bank before rendering
+    if (targetSec && VIEWS_NEEDING_FULL_BANK.has(viewName) && !DB.isBankFullyLoaded()) {
+      targetSec.classList.add('bank-loading');
+      showBankLoader(targetSec);
+      DB.ensureAllSubjects().then(() => {
+        targetSec.classList.remove('bank-loading');
+        hideBankLoader(targetSec);
+        updateCounts();
+        if (currentView === viewName) renderView(viewName);
+      }).catch(() => {
+        hideBankLoader(targetSec);
+        targetSec.classList.remove('bank-loading');
+        showToast('Could not load the question bank. Check your connection and try again.', 'danger');
+      });
+      return;
+    }
+
+    renderView(viewName);
+  }
+
+  function renderView(viewName) {
     // Trigger View Specific Renderers
     if (viewName === 'practice-hub') PracticeEngine.renderPracticeHub();
     else if (viewName === 'practice-chapters') PracticeEngine.renderSubjectChapters(activePracticeSubject);
@@ -233,7 +281,24 @@ const App = (function() {
   }
 
   function refreshAllData() {
-    const allQuestions = DB.getAllQuestions();
+    updateCounts();
+
+    // Refresh current view (views needing the full bank render once it has loaded)
+    if (VIEWS_NEEDING_FULL_BANK.has(currentView) && !DB.isBankFullyLoaded()) {
+      // navigateTo's pending load renders it
+    } else if (currentView === 'dashboard') Analytics.renderAll();
+    else if (currentView === 'practice-hub') PracticeEngine.openPracticeHub();
+    else if (currentView === 'topic-practice') renderTopicExplorer();
+    else if (currentView === 'pyq-vault') renderPyqArchive();
+    else if (currentView === 'mistake-notebook') renderMistakeNotebook();
+    else if (currentView === 'bookmarks') renderBookmarks();
+    else if (currentView === 'repeated-pyqs') { if (window.RepeatedPYQ) RepeatedPYQ.render(); }
+
+    if (window.UserAuth) UserAuth.updateUI();
+  }
+
+  // Sidebar badges and subject cards
+  function updateCounts() {
     const mistakes = DB.getMistakeQuestions();
     const bookmarks = DB.getBookmarkedQuestions();
     const subjects = DB.getSubjectsSummary();
@@ -248,7 +313,7 @@ const App = (function() {
     if (navTopicCount) navTopicCount.textContent = totalTopicsCount;
     if (navMistakeCount) navMistakeCount.textContent = mistakes.length;
     if (navBookmarkCount) navBookmarkCount.textContent = bookmarks.length;
-    if (navTotalQ) navTotalQ.textContent = allQuestions.length;
+    if (navTotalQ) navTotalQ.textContent = DB.getTotalQuestionCount();
 
     // Update Dashboard Subject Cards
     updateSubjectCard('Maths', subjects.Maths);
@@ -262,17 +327,6 @@ const App = (function() {
 
     const bmCountBadge = document.getElementById('bmCountBadge');
     if (bmCountBadge) bmCountBadge.textContent = bookmarks.length;
-
-    // Refresh current view
-    if (currentView === 'dashboard') Analytics.renderAll();
-    else if (currentView === 'practice-hub') PracticeEngine.openPracticeHub();
-    else if (currentView === 'topic-practice') renderTopicExplorer();
-    else if (currentView === 'pyq-vault') renderPyqArchive();
-    else if (currentView === 'mistake-notebook') renderMistakeNotebook();
-    else if (currentView === 'bookmarks') renderBookmarks();
-    else if (currentView === 'repeated-pyqs') { if (window.RepeatedPYQ) RepeatedPYQ.render(); }
-
-    if (window.UserAuth) UserAuth.updateUI();
   }
 
   function updateSubjectCard(subjectKey, data) {
@@ -456,6 +510,7 @@ const App = (function() {
         <div class="explanation-box mt-2" style="display: block; padding: 1rem;">
           <strong class="text-warning"><i class="fa-solid fa-lightbulb"></i> Solution & Shortcut:</strong>
           <p class="mt-2 text-sm text-secondary">${escapeHtml(pSol)}</p>
+          ${App.incompleteSolutionNote(q)}
         </div>
       `;
       container.appendChild(card);
@@ -509,6 +564,7 @@ const App = (function() {
         <div class="explanation-box mt-2" style="display: block; padding: 1rem;">
           <strong class="text-warning"><i class="fa-solid fa-lightbulb"></i> Explanation:</strong>
           <p class="mt-2 text-sm text-secondary">${escapeHtml(pSol)}</p>
+          ${App.incompleteSolutionNote(q)}
         </div>
       `;
       container.appendChild(card);
@@ -574,6 +630,12 @@ const App = (function() {
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
+  // Shown under solutions that were cut off when the bank was extracted from PDFs
+  function incompleteSolutionNote(q) {
+    if (!q || !q.solutionIncomplete) return '';
+    return `<p class="solution-incomplete-note"><i class="fa-solid fa-circle-info"></i> This solution is incomplete: the rest of the text was lost when the question was imported. The correct option above is still right.</p>`;
+  }
+
   return {
     init,
     navigateTo,
@@ -582,7 +644,8 @@ const App = (function() {
     refreshAllData,
     toggleQuestionBookmark,
     toggleManualPasteBox,
-    showToast
+    showToast,
+    incompleteSolutionNote
   };
 })();
 

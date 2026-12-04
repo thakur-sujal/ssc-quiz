@@ -37,7 +37,8 @@ const DB = (function() {
     ACTIVE_QUIZ: 'ssc_cgl_active_quiz_v2',
     CHAPTER_PROGRESS: 'ssc_cgl_chapter_progress_v2',
     COMPLETED_CHAPTERS: 'ssc_cgl_completed_chapters_v2',
-    STREAK: 'ssc_cgl_streak_v2'
+    STREAK: 'ssc_cgl_streak_v2',
+    QUESTIONS_CUSTOMIZED: 'ssc_cgl_questions_customized_v2'
   };
 
   const DEFAULT_USER = {
@@ -53,7 +54,7 @@ const DB = (function() {
   };
 
   let activeUser = null;
-  const eventListeners = { change: [], userSwitch: [] };
+  const eventListeners = { change: [], userSwitch: [], bankLoaded: [] };
 
   function getUserKey(dataKey, userId) {
     const uid = userId || (activeUser ? activeUser.id : 'usr_default');
@@ -358,29 +359,161 @@ const DB = (function() {
     }
   }
 
-  // Load genuine question bank with high performance
+  // ---------------------------------------------------------------------------
+  // Question bank loading
+  //
+  // The built-in bank is split into one script per subject (js/data/questions-*.js,
+  // listed in js/data/questions-manifest.js). Nothing is loaded up front: a
+  // subject's file is injected the first time it is needed (ensureSubjects), and
+  // App starts loading the rest in the background after the first screen renders.
+  // Script injection (not fetch) keeps file:// working.
+  //
+  // If the bank was edited in the browser, the full edited bank is in IndexedDB
+  // and is loaded instead, all at once.
+  // ---------------------------------------------------------------------------
+  const loadedSubjects = new Set();
+  const subjectLoadPromises = {};
+  let bankFullyLoaded = false;
+  let fullLoadPromise = null;
+
+  function getBankManifest() {
+    const m = window.PRELOADED_QUESTION_MANIFEST;
+    return m && Array.isArray(m.parts) ? m : null;
+  }
+
+  function getBankSubjects() {
+    const m = getBankManifest();
+    return m ? m.parts.map(p => p.subject) : Object.keys(SUBJECT_CHAPTERS);
+  }
+
+  function markBankFullyLoaded() {
+    getBankSubjects().forEach(sub => loadedSubjects.add(sub));
+    bankFullyLoaded = true;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.async = true;
+      el.onload = () => resolve();
+      el.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(el);
+    });
+  }
+
+  function loadSubjectPart(subject) {
+    if (loadedSubjects.has(subject)) return Promise.resolve();
+    if (subjectLoadPromises[subject]) return subjectLoadPromises[subject];
+
+    const m = getBankManifest();
+    const part = m && m.parts.find(p => p.subject === subject);
+    if (!part) {
+      // Not part of the built-in bank (e.g. a custom subject): nothing to load
+      loadedSubjects.add(subject);
+      return Promise.resolve();
+    }
+
+    subjectLoadPromises[subject] = loadScript(part.file)
+      .then(() => {
+        const parts = window.PRELOADED_QUESTION_PARTS || {};
+        const qs = Array.isArray(parts[subject]) ? parts[subject] : [];
+        // A full edited bank may have been loaded meanwhile; it already has this subject
+        if (!bankFullyLoaded && !loadedSubjects.has(subject)) {
+          questionsCache = questionsCache.concat(qs);
+          fingerprintIndicesBuilt = false;
+          loadedSubjects.add(subject);
+        }
+        emit('bankLoaded', { subject });
+      })
+      .catch(err => {
+        delete subjectLoadPromises[subject];
+        throw err;
+      });
+    return subjectLoadPromises[subject];
+  }
+
+  function ensureSubjects(subjects) {
+    if (bankFullyLoaded) return Promise.resolve();
+    const list = (subjects || []).filter(s => s && s !== 'All');
+    if (list.length === 0 || (subjects || []).includes('All')) return ensureAllSubjects();
+    return Promise.all(list.map(loadSubjectPart)).then(() => {
+      if (getBankSubjects().every(s => loadedSubjects.has(s))) onAllSubjectsLoaded();
+    });
+  }
+
+  function ensureAllSubjects() {
+    if (bankFullyLoaded) return Promise.resolve();
+    if (!fullLoadPromise) {
+      fullLoadPromise = Promise.all(getBankSubjects().map(loadSubjectPart))
+        .then(onAllSubjectsLoaded)
+        .catch(err => {
+          fullLoadPromise = null;
+          throw err;
+        });
+    }
+    return fullLoadPromise;
+  }
+
+  function onAllSubjectsLoaded() {
+    if (bankFullyLoaded) return;
+    bankFullyLoaded = true;
+    // Keep the IndexedDB copy of the built-in bank up to date (skipped if edited)
+    setTimeout(() => saveQuestionsToIDB(questionsCache), 100);
+    emit('bankLoaded', { all: true });
+  }
+
+  function isSubjectLoaded(subject) {
+    return bankFullyLoaded || loadedSubjects.has(subject);
+  }
+
+  // Built-in count for a subject, without needing its file loaded
+  function getBuiltInSubjectCount(subject) {
+    const m = getBankManifest();
+    const part = m && m.parts.find(p => p.subject === subject);
+    return part ? part.count : 0;
+  }
+
+  function getSubjectQuestionCount(subject) {
+    if (isSubjectLoaded(subject)) return questionsCache.filter(q => q.subject === subject).length;
+    return getBuiltInSubjectCount(subject) + questionsCache.filter(q => q.subject === subject).length;
+  }
+
+  function getTotalQuestionCount() {
+    if (bankFullyLoaded) return questionsCache.length;
+    const unloaded = getBankSubjects().filter(s => !loadedSubjects.has(s));
+    return questionsCache.length + unloaded.reduce((n, s) => n + getBuiltInSubjectCount(s), 0);
+  }
+
   async function loadQuestionsData() {
-    // 1. Try preloaded questions from window.PRELOADED_QUESTIONS (instant and supports file://)
-    if (window.PRELOADED_QUESTIONS && Array.isArray(window.PRELOADED_QUESTIONS) && window.PRELOADED_QUESTIONS.length > 0) {
-      questionsCache = window.PRELOADED_QUESTIONS;
-      // Asynchronously sync to IndexedDB if needed without stalling the main UI thread
-      setTimeout(() => saveQuestionsToIDB(questionsCache), 100);
+    // Re-init (e.g. another tab changed storage): keep what is loaded unless the
+    // bank has since been edited, in which case reload the edited copy.
+    const alreadyLoaded = bankFullyLoaded || loadedSubjects.size > 0;
+
+    // 0. Edited bank in IndexedDB wins over the built-in bank
+    if (idbInstance && isBankCustomized()) {
+      const idbQuestions = await loadQuestionsFromIDB();
+      if (idbQuestions && idbQuestions.length > 0) {
+        questionsCache = idbQuestions;
+        fingerprintIndicesBuilt = false;
+        markBankFullyLoaded();
+        return;
+      }
+    }
+    if (alreadyLoaded) return;
+
+    // 1. Split built-in bank: load lazily (see ensureSubjects)
+    if (getBankManifest()) {
+      questionsCache = [];
       return;
     }
 
-    // 2. Try fetching data/questions.json
-    try {
-      const response = await fetch('data/questions.json');
-      if (response.ok) {
-        const jsonQs = await response.json();
-        if (Array.isArray(jsonQs) && jsonQs.length > 0) {
-          questionsCache = jsonQs;
-          setTimeout(() => saveQuestionsToIDB(questionsCache), 100);
-          return;
-        }
-      }
-    } catch (err) {
-      // Fetch might fail on file:// protocol, fall back to IDB or localStorage
+    // 2. Legacy single-file bank, if present
+    if (window.PRELOADED_QUESTIONS && Array.isArray(window.PRELOADED_QUESTIONS) && window.PRELOADED_QUESTIONS.length > 0) {
+      questionsCache = [...window.PRELOADED_QUESTIONS];
+      markBankFullyLoaded();
+      setTimeout(() => saveQuestionsToIDB(questionsCache), 100);
+      return;
     }
 
     // 3. Try IndexedDB
@@ -388,6 +521,7 @@ const DB = (function() {
       const idbQuestions = await loadQuestionsFromIDB();
       if (idbQuestions && idbQuestions.length > 0) {
         questionsCache = idbQuestions;
+        markBankFullyLoaded();
         return;
       }
     }
@@ -404,26 +538,64 @@ const DB = (function() {
     } catch (e) {
       console.warn('LocalStorage question read error:', e);
     }
+    markBankFullyLoaded();
   }
 
+  function isBankCustomized() {
+    try {
+      return localStorage.getItem(LS_KEYS.QUESTIONS_CUSTOMIZED) === 'true';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function setBankCustomized(flag) {
+    try {
+      if (flag) localStorage.setItem(LS_KEYS.QUESTIONS_CUSTOMIZED, 'true');
+      else localStorage.removeItem(LS_KEYS.QUESTIONS_CUSTOMIZED);
+    } catch (e) {}
+  }
+
+  // Persist the whole in-memory bank after an in-browser edit. Writing the full
+  // bank (not just the changed rows) keeps IndexedDB a complete copy, so it can
+  // safely replace the built-in bank on the next load.
+  function persistEditedBank() {
+    // Wait until every subject is in memory, so a partial bank is never saved
+    // as the edited copy. Subjects are appended as they load, so edits made
+    // before then are kept.
+    ensureAllSubjects().then(() => {
+      setBankCustomized(true);
+      writeQuestionsToIDB(questionsCache);
+    }).catch(err => console.warn('Could not save edited question bank:', err));
+  }
+
+  // Replace the IndexedDB store with exactly this list, in one transaction.
+  function writeQuestionsToIDB(questionsList) {
+    if (!idbInstance || !questionsList) return;
+    try {
+      const tx = idbInstance.transaction(STORE_QUESTIONS, 'readwrite');
+      const store = tx.objectStore(STORE_QUESTIONS);
+      store.clear();
+      questionsList.forEach(q => store.put(q));
+    } catch (err) {
+      console.warn('IDB question write error:', err);
+    }
+  }
+
+  // Background seeding of the full bank on load; skipped when already populated
+  // or when the user has an edited bank stored there.
   function saveQuestionsToIDB(questionsList) {
     if (!idbInstance || !questionsList || questionsList.length === 0) return;
+    if (isBankCustomized()) return;
     try {
       const checkTx = idbInstance.transaction(STORE_QUESTIONS, 'readonly');
       const countReq = checkTx.objectStore(STORE_QUESTIONS).count();
       countReq.onsuccess = () => {
         // If IDB already has the questions populated, avoid heavy re-writing loop on every load
-        if (countReq.result === questionsList.length) {
+        if (countReq.result === questionsList.length || isBankCustomized()) {
           return;
         }
-        try {
-          const tx = idbInstance.transaction(STORE_QUESTIONS, 'readwrite');
-          const store = tx.objectStore(STORE_QUESTIONS);
-          store.clear();
-          questionsList.forEach(q => store.put(q));
-        } catch (err) {
-          console.warn('IDB question write error:', err);
-        }
+        writeQuestionsToIDB(questionsList);
       };
     } catch (e) {
       console.warn('IDB question write error:', e);
@@ -737,7 +909,7 @@ const DB = (function() {
       };
       reg.unshift(user);
       localStorage.setItem(GLOBAL_KEYS.USERS_REGISTRY, JSON.stringify(reg));
-    } else if (user.pin && pin && user.pin !== pin) {
+    } else if (user.pin && user.pin !== (pin || '')) {
       return { success: false, error: 'Incorrect PIN for this profile' };
     }
 
@@ -788,15 +960,19 @@ const DB = (function() {
     return { success: true, user: activeUser };
   }
 
-  function switchUser(userId) {
+  function switchUser(userId, pin) {
     if (!userId || (activeUser && activeUser.id === userId)) {
       return { success: true, user: activeUser };
     }
-    saveAll();
 
     const reg = getUsersList();
     const user = reg.find(u => u.id === userId);
     if (!user) return { success: false, error: 'User not found' };
+    if (user.pin && user.pin !== (pin || '')) {
+      return { success: false, error: 'Incorrect PIN for this profile' };
+    }
+
+    saveAll();
 
     activeUser = user;
     localStorage.setItem(GLOBAL_KEYS.ACTIVE_USER_ID, user.id);
@@ -1017,7 +1193,7 @@ const DB = (function() {
       fingerprintSet.add(fp);
       normalizedQuestionTextSet.add(normQ);
 
-      saveQuestionsToIDB([newQ]);
+      persistEditedBank();
       return newQ;
     },
 
@@ -1059,7 +1235,7 @@ const DB = (function() {
       });
 
       if (newlyAdded.length > 0) {
-        saveQuestionsToIDB(newlyAdded);
+        persistEditedBank();
       }
       return added;
     },
@@ -1068,7 +1244,7 @@ const DB = (function() {
       const idx = questionsCache.findIndex(q => q.id === id);
       if (idx !== -1) {
         questionsCache[idx] = { ...questionsCache[idx], ...fields };
-        saveQuestionsToIDB([questionsCache[idx]]);
+        persistEditedBank();
         return questionsCache[idx];
       }
       return null;
@@ -1077,21 +1253,31 @@ const DB = (function() {
     deleteQuestion: (id) => {
       questionsCache = questionsCache.filter(q => q.id !== id);
       rebuildFingerprintIndices();
-      if (idbInstance) {
-        try {
-          const tx = idbInstance.transaction(STORE_QUESTIONS, 'readwrite');
-          tx.objectStore(STORE_QUESTIONS).delete(id);
-        } catch (e) {}
-      }
+      persistEditedBank();
     },
 
-    resetToDefaultBank: () => {
-      if (window.PRELOADED_QUESTIONS && Array.isArray(window.PRELOADED_QUESTIONS)) {
+    resetToDefaultBank: async () => {
+      const m = getBankManifest();
+      if (m) {
+        // Load any subject files not loaded yet (all of them, if the edited bank was in use)
+        const parts = () => window.PRELOADED_QUESTION_PARTS || {};
+        await Promise.all(m.parts.filter(p => !Array.isArray(parts()[p.subject])).map(p => loadScript(p.file)));
+        questionsCache = m.parts.flatMap(p => parts()[p.subject] || []);
+      } else if (window.PRELOADED_QUESTIONS && Array.isArray(window.PRELOADED_QUESTIONS)) {
         questionsCache = [...window.PRELOADED_QUESTIONS];
       }
+      markBankFullyLoaded();
       rebuildFingerprintIndices();
-      saveQuestionsToIDB(questionsCache);
+      setBankCustomized(false);
+      writeQuestionsToIDB(questionsCache);
     },
+
+    // On-demand loading of the built-in bank
+    ensureSubjects,
+    ensureAllSubjects,
+    isSubjectLoaded,
+    isBankFullyLoaded: () => bankFullyLoaded,
+    getTotalQuestionCount,
 
     // Practice Session Engine API
     getQuestionsForChapter,
@@ -1106,8 +1292,7 @@ const DB = (function() {
     getSubjectsSummary: () => {
       const subs = {};
       Object.keys(SUBJECT_CHAPTERS).forEach(sub => {
-        const qCount = questionsCache.filter(q => q.subject === sub).length;
-        subs[sub] = { questions: qCount, topics: SUBJECT_CHAPTERS[sub] };
+        subs[sub] = { questions: getSubjectQuestionCount(sub), topics: SUBJECT_CHAPTERS[sub] };
       });
       return subs;
     },

@@ -77,7 +77,7 @@ const UserAuth = (function() {
       sAvatar.innerHTML = `<i class="fa-solid ${user.avatar || 'fa-user-shield'}"></i>`;
     }
     if (sSyncIcon) {
-      sSyncIcon.className = syncStatus === 'synced' ? 'fa-solid fa-cloud-check text-success' : 'fa-solid fa-cloud-arrow-up text-warning';
+      sSyncIcon.className = syncStatus === 'synced' ? 'fa-solid fa-cloud text-success' : 'fa-solid fa-cloud-arrow-up text-warning';
       sSyncIcon.title = syncStatus === 'synced' ? 'Persistent data saved & synced' : 'Syncing...';
     }
 
@@ -229,7 +229,7 @@ const UserAuth = (function() {
           <h3>${escapeHtml(user.name || user.username)}</h3>
           <p class="text-sm text-secondary">${escapeHtml(user.email || 'Local Offline Account')} • <span class="badge badge-primary">${user.targetExam || 'SSC CGL 2025'}</span></p>
           <div class="d-flex align-center gap-2 mt-2">
-            <span class="badge badge-success"><i class="fa-solid fa-cloud-check"></i> Persistent Storage Active</span>
+            <span class="badge badge-success"><i class="fa-solid fa-cloud"></i> Persistent Storage Active</span>
             <span class="badge badge-outline">Sync Key: <code>${user.syncKey || 'CGL-00000'}</code></span>
           </div>
         </div>
@@ -418,7 +418,14 @@ const UserAuth = (function() {
   }
 
   function switchProfile(userId) {
-    const res = DB.switchUser(userId);
+    const target = DB.getUsersList().find(u => u.id === userId);
+    let pin = '';
+    if (target && target.pin) {
+      const entered = prompt(`Enter the PIN for ${target.name || target.username}`);
+      if (entered === null) return;
+      pin = entered.trim();
+    }
+    const res = DB.switchUser(userId, pin);
     if (res.success) {
       closeAuthModal();
       App.showToast(`Switched account! Progress restored.`, 'success');

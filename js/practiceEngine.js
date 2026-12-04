@@ -127,6 +127,23 @@ const PracticeEngine = (function() {
     const container = document.getElementById('practiceChaptersGrid');
     if (!container) return;
 
+    // Load this subject's questions first if they haven't arrived yet
+    if (!DB.isSubjectLoaded(subject)) {
+      container.innerHTML = `
+        <div class="bank-loading-state" role="status">
+          <div class="spinner-sm"></div><span>Loading ${escapeHtml(subject)} questions…</span>
+        </div>
+      `;
+      DB.ensureSubjects([subject]).then(() => {
+        const current = document.getElementById('practiceSelectedSubjectTitle');
+        if (current && current.textContent.startsWith(`${subject} —`)) renderSubjectChapters(subject);
+      }).catch(() => {
+        container.innerHTML = '';
+        App.showToast(`Could not load ${subject} questions. Check your connection and try again.`, 'danger');
+      });
+      return;
+    }
+
     const searchTerm = (document.getElementById('practiceChapterSearch')?.value || '').toLowerCase();
     let chapters = DB.getChaptersForPractice(subject);
 
@@ -225,6 +242,15 @@ const PracticeEngine = (function() {
 
   // 3. Level 3: Launch Practice Runner (Interactive Quiz)
   function startChapterPractice(subject, chapterName, startIndex = 0, forceRestart = false, setFilter = null) {
+    // e.g. resuming a session from the banner before its subject has loaded
+    if (!DB.isSubjectLoaded(subject)) {
+      App.showToast(`Loading ${subject} questions…`, 'info');
+      DB.ensureSubjects([subject])
+        .then(() => startChapterPractice(subject, chapterName, startIndex, forceRestart, setFilter))
+        .catch(() => App.showToast(`Could not load ${subject} questions. Check your connection and try again.`, 'danger'));
+      return;
+    }
+
     let questions = DB.getQuestionsForChapter(subject, chapterName);
     if (!questions || questions.length === 0) {
       App.showToast(`No questions found for chapter: ${chapterName}. Extract from PDF or check admin bank.`, 'warning');
@@ -548,6 +574,7 @@ const PracticeEngine = (function() {
       <div class="exp-solution-body">
         <p class="mb-2"><strong>Method & Logic:</strong></p>
         <p style="white-space: pre-wrap; line-height: 1.6;">${escapeHtml(formattedSol)}</p>
+        ${App.incompleteSolutionNote(q)}
       </div>
     `;
 
